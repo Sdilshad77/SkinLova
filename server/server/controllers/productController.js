@@ -303,6 +303,22 @@ export const updateProduct = async (req, res) => {
       isActive,
     } = req.body;
 
+    // Support both JSON bodies and multipart form data (admin image upload).
+    const parseMaybeArray = (value) => {
+      if (Array.isArray(value)) return value;
+      if (typeof value === "string") {
+        const trimmed = value.trim();
+        if (!trimmed) return [];
+        try {
+          const parsed = JSON.parse(trimmed);
+          return Array.isArray(parsed) ? parsed : parsed;
+        } catch {
+          return trimmed.split(",").map((s) => s.trim()).filter(Boolean);
+        }
+      }
+      return value;
+    };
+
     const update = {};
     if (name !== undefined) update.name = name;
     if (brand !== undefined) update.brand = brand;
@@ -311,11 +327,21 @@ export const updateProduct = async (req, res) => {
     if (price !== undefined) update.price = Number(price);
     if (discountPrice !== undefined) update.discountPrice = discountPrice ? Number(discountPrice) : null;
     if (stock !== undefined) update.stock = Number(stock);
-    if (skinTypes !== undefined) update.skinTypes = skinTypes;
-    if (concerns !== undefined) update.concerns = concerns;
-    if (ingredients !== undefined) update.ingredients = ingredients;
+    if (skinTypes !== undefined) update.skinTypes = parseMaybeArray(skinTypes);
+    if (concerns !== undefined) update.concerns = parseMaybeArray(concerns);
+    if (ingredients !== undefined) update.ingredients = parseMaybeArray(ingredients);
     if (suitableFor !== undefined) update.suitableFor = suitableFor;
-    if (isActive !== undefined) update.isActive = isActive;
+    if (isActive !== undefined) update.isActive = isActive === true || isActive === "true";
+
+    // New images uploaded to Cloudinary replace the existing gallery.
+    if (req.files && req.files.length > 0) {
+      const uploadResults = await Promise.all(
+        req.files.map((file) => uploadToCloudinary(file.buffer))
+      );
+      update.images = uploadResults.map((result) => result.secure_url);
+    } else if (req.body.images !== undefined) {
+      update.images = parseMaybeArray(req.body.images);
+    }
 
     const product = await Product.findByIdAndUpdate(
       req.params.id,

@@ -199,9 +199,9 @@ export default function ProductDetails() {
             animate={{ opacity: 1 }}
             className="relative overflow-hidden rounded-3xl border border-cream-200 bg-cream-100"
           >
-            <div className="aspect-square w-full">
+            <div className="aspect-square w-full bg-white">
               {selectedImage ? (
-                <img src={selectedImage} alt={product.name} className="h-full w-full object-cover" />
+                <img src={selectedImage} alt={product.name} className="h-full w-full object-contain p-4" />
               ) : (
                 <BrandPlaceholder className="h-full w-full" label={product.brand} />
               )}
@@ -234,7 +234,7 @@ export default function ProductDetails() {
                   aria-label={`View image ${i + 1}`}
                 >
                   {img ? (
-                    <img src={img} alt="" className="h-full w-full object-cover" />
+                    <img src={img} alt="" className="h-full w-full object-contain p-1" />
                   ) : (
                     <BrandPlaceholder className="h-full w-full" />
                   )}

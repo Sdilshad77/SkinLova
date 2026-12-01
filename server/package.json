@@ -6,7 +6,9 @@
   "type": "module",
   "scripts": {
     "start": "node server/server.js",
-    "dev": "nodemon server/server.js"
+    "dev": "nodemon server/server.js",
+    "seed:products": "node server/seedProducts.js",
+    "source:images": "node server/sourceRealProductImages.js"
   },
   "keywords": [
     "mern",

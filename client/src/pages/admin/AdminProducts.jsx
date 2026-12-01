@@ -85,20 +85,22 @@ export default function AdminProducts() {
     setSaving(true)
     try {
       if (editing) {
-        const payload = {
-          name: form.name,
-          brand: form.brand,
-          description: form.description,
-          category: form.category,
-          price: Number(form.price),
-          discountPrice: form.discountPrice ? Number(form.discountPrice) : null,
-          stock: Number(form.stock),
-          skinTypes: form.skinTypes,
-          concerns: form.concerns,
-          ingredients: form.ingredients.split(',').map((s) => s.trim()).filter(Boolean),
-          suitableFor: form.suitableFor,
-        }
-        await api.put(`/api/products/${editing._id}`, payload)
+        const fd = new FormData()
+        fd.append('name', form.name)
+        fd.append('brand', form.brand)
+        fd.append('description', form.description)
+        fd.append('category', form.category)
+        fd.append('price', form.price)
+        fd.append('discountPrice', form.discountPrice ? form.discountPrice : '')
+        fd.append('stock', form.stock)
+        fd.append('skinTypes', JSON.stringify(form.skinTypes))
+        fd.append('concerns', JSON.stringify(form.concerns))
+        fd.append('ingredients', JSON.stringify(form.ingredients.split(',').map((s) => s.trim()).filter(Boolean)))
+        fd.append('suitableFor', form.suitableFor)
+        imageFiles.forEach((file) => fd.append('images', file))
+        await api.put(`/api/products/${editing._id}`, fd, {
+          headers: { 'Content-Type': 'multipart/form-data' },
+        })
         toast.success('Product updated')
       } else {
         const fd = new FormData()
@@ -212,7 +214,7 @@ export default function AdminProducts() {
                         <div className="flex items-center gap-3">
                           <div className="h-11 w-10 shrink-0 overflow-hidden rounded-lg bg-cream-100">
                             {p.images?.[0] ? (
-                              <img src={p.images[0]} alt="" className="h-full w-full object-cover" />
+                              <img src={p.images[0]} alt="" className="h-full w-full object-contain p-0.5" />
                             ) : (
                               <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-blush-100 to-cream-200 text-[9px] font-semibold text-blush-700">
                                 SL
@@ -328,21 +330,30 @@ export default function AdminProducts() {
             </div>
           </div>
 
-          {!editing && (
-            <div>
-              <label className="mb-1.5 block text-sm font-medium text-ink-700">Images (up to 5)</label>
-              <input
-                type="file"
-                accept="image/*"
-                multiple
-                onChange={(e) => setImageFiles([...e.target.files])}
-                className="block w-full text-sm text-ink-500 file:mr-4 file:rounded-full file:border-0 file:bg-blush-50 file:px-4 file:py-2 file:text-sm file:font-medium file:text-blush-700 hover:file:bg-blush-100"
-              />
-              {imageFiles.length > 0 && (
-                <p className="mt-1.5 text-xs text-ink-400">{imageFiles.length} image(s) selected</p>
-              )}
-            </div>
-          )}
+          <div>
+            <label className="mb-1.5 block text-sm font-medium text-ink-700">
+              Images (up to 5){editing ? ' — uploading replaces current images' : ''}
+            </label>
+            {editing && editing.images?.length > 0 && (
+              <div className="mb-2 flex flex-wrap gap-2">
+                {editing.images.slice(0, 5).map((img, i) => (
+                  <div key={i} className="h-14 w-14 overflow-hidden rounded-lg border border-cream-200 bg-white">
+                    <img src={img} alt="" className="h-full w-full object-contain p-0.5" />
+                  </div>
+                ))}
+              </div>
+            )}
+            <input
+              type="file"
+              accept="image/jpeg,image/png,image/webp"
+              multiple
+              onChange={(e) => setImageFiles([...e.target.files])}
+              className="block w-full text-sm text-ink-500 file:mr-4 file:rounded-full file:border-0 file:bg-blush-50 file:px-4 file:py-2 file:text-sm file:font-medium file:text-blush-700 hover:file:bg-blush-100"
+            />
+            {imageFiles.length > 0 && (
+              <p className="mt-1.5 text-xs text-ink-400">{imageFiles.length} image(s) selected</p>
+            )}
+          </div>
 
           <div className="flex gap-3 pt-2">
             <Button type="submit" loading={saving} className="flex-1">

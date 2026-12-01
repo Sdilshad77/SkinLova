@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ShoppingBag, Heart } from 'lucide-react'
 import { motion } from 'framer-motion'
@@ -14,6 +15,28 @@ function StockBadge({ stock }) {
   if (stock <= 5)
     return <Badge variant="warning">Only {stock} left</Badge>
   return <Badge variant="mint">In stock</Badge>
+}
+
+// Real product photo from the database (Cloudinary), shown in full (no cropping).
+// Only falls back to a brand placeholder if there is no image or it fails to load.
+function ProductImage({ src, alt }) {
+  const [errored, setErrored] = useState(false)
+
+  if (!src || errored) {
+    return <BrandPlaceholder className="h-full w-full" />
+  }
+
+  return (
+    <img
+      src={src}
+      alt={alt}
+      loading="lazy"
+      decoding="async"
+      draggable={false}
+      onError={() => setErrored(true)}
+      className="h-full w-full object-contain p-3 transition-transform duration-500"
+    />
+  )
 }
 
 export default function ProductCard({ product, rating, reviewCount }) {
@@ -33,19 +56,10 @@ export default function ProductCard({ product, rating, reviewCount }) {
     >
       <Link
         to={`/products/${product._id}`}
-        className="relative block aspect-[4/5] overflow-hidden bg-cream-100"
+        className="relative block aspect-[4/5] overflow-hidden bg-white"
         aria-label={product.name}
       >
-        {image ? (
-          <img
-            src={image}
-            alt={product.name}
-            loading="lazy"
-            className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
-          />
-        ) : (
-          <BrandPlaceholder className="h-full w-full" />
-        )}
+        <ProductImage src={image} alt={product.name} />
         {discount > 0 && (
           <span className="absolute left-3 top-3 rounded-full bg-blush-600 px-2.5 py-1 text-xs font-semibold text-white shadow-sm">
             {discount}% OFF
